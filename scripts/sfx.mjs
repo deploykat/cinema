@@ -111,5 +111,53 @@ function birds(sec = 8) {
   }
   return out;
 }
-const all = { rain: rain(), knock: knock(), knock_hard: knock(4, 0.38, 1.3), thunder: thunder(), power_down: powerDown(), drone: drone(), buzz: buzz(), game: game(), sting: sting(), heartbeat: heartbeat(), steps: steps(), crickets: crickets(), birds: birds() };
+// jump-scare shriek: rough detuned saws + breath, driven hard
+function scream(sec = 1.1) {
+  const ph = [0, 0, 0, 0], n = buf(sec).map(() => rnd()), lo = onePole(n, 0.25);
+  return buf(sec).map((_, i) => {
+    const t = i / SR, f = 620 + 520 * Math.min(1, t * 7) + 60 * Math.sin(t * 95);
+    let s = 0; [1, 1.059, 1.414, 2.03].forEach((m, k) => { ph[k] = (ph[k] + (f * m) / SR) % 1; s += ph[k] * 2 - 1; });
+    return Math.tanh((s * 0.5 + (n[i] - lo[i]) * 1.1) * (0.65 + 0.35 * Math.sin(2 * Math.PI * 71 * t)) * 2) * 0.75 * Math.min(1, t * 400) * Math.exp(-t * 0.8);
+  });
+}
+function boom(sec = 1.8) { let ph = 0; return buf(sec).map((_, i) => { const t = i / SR; ph += (2 * Math.PI * (34 + 60 * Math.exp(-t * 14))) / SR; return Math.tanh(Math.sin(ph) * 2.2) * 0.85 * Math.exp(-t * 2.4); }); }
+// neck cracking: a run of dry snaps
+function crack() {
+  const out = buf(0.4);
+  for (const [at, a] of [[0, 1], [0.045, 0.6], [0.075, 0.8], [0.14, 0.5]]) for (let j = 0; j < SR * 0.02; j++) out[Math.floor(at * SR) + j] += (rnd() * 0.6 + Math.sin((2 * Math.PI * 1900 * j) / SR) * 0.4) * Math.exp(-j / (SR * 0.0025)) * a;
+  return out;
+}
+const PLUCK = (out, at, f, a, dec) => { for (let j = 0; j < SR * dec * 5 && at + j < out.length; j++) out[at + j] += (Math.sin((2 * Math.PI * f * j) / SR) + 0.35 * Math.sin((2 * Math.PI * f * 3.01 * j) / SR) * Math.exp(-j / (SR * 0.05))) * a * Math.exp(-j / (SR * dec)); };
+// original little music-box tune, slightly out of tune
+function musicBox(sec = 14) {
+  const out = buf(sec), tune = [76, 79, 84, 83, 79, 76, 77, 81, 79, 74, 77, 76, 72, 71, 74, 72];
+  for (let k = 0; k * 0.42 < sec - 0.5; k++) { const m = tune[k % 16] + rnd() * 0.12; PLUCK(out, Math.floor(k * 0.42 * SR), 440 * 2 ** ((m - 69) / 12), 0.16, 0.35); if (k % 4 === 0) PLUCK(out, Math.floor(k * 0.42 * SR), 440 * 2 ** ((m - 93) / 12), 0.12, 0.5); }
+  return out;
+}
+// vowel-ish voice: harmonics through three formants. notes = [start, dur, hz]
+function voiceTone(sec, notes, form, vib = 5.2, breath = 0.02) {
+  const out = buf(sec);
+  for (const [s, d, hz, to] of notes) { let ph = 0; for (let j = 0; j < d * SR; j++) {
+    const t = j / SR, i = Math.floor(s * SR) + j; if (i >= out.length) break;
+    const f = (hz + ((to ?? hz) - hz) * (t / d)) * (1 + 0.012 * Math.sin(2 * Math.PI * vib * t) * Math.min(1, t * 2)); ph += (2 * Math.PI * f) / SR;
+    let v = 0; for (let h = 1; h <= 14 && h * f < 6000; h++) v += Math.sin(ph * h) * form.reduce((a, [ff, bw, g]) => a + g * Math.exp(-(((h * f - ff) / bw) ** 2)), 0.02);
+    out[i] += (v + rnd() * breath) * Math.min(1, t * 9) * Math.min(1, (d - t) * 6) * 0.3;
+  } }
+  return out;
+}
+const echo = (x, d, g) => { const n = Math.floor(d * SR); for (let i = n; i < x.length; i++) x[i] += x[i - n] * g; return x; };
+const AH = [[800, 220, 1], [1250, 260, 0.6], [2900, 400, 0.25]], WAH = [[1100, 350, 1], [2300, 500, 0.7], [3600, 600, 0.4]];
+// wordless singing over water
+function siren() { const n = [440, 523, 659, 587, 523, 494, 440, 392, 440]; const mk = (k, dt) => n.map((f, i) => [i * 1.5 + dt, 1.65, f * k, n[Math.min(8, i + (i % 3 === 2 ? 0 : 0))] * k]); return echo(voiceTone(15, [...mk(1, 0), ...mk(1.5, 0.05), ...mk(0.5, 0.1)], AH), 0.31, 0.45); }
+function babyCry() { return voiceTone(6, [0, 1.1, 2.3, 3.4, 4.6].map((s, i) => [s, 0.95, 430 + (i % 2) * 40, 360]), WAH, 8, 0.12); }
+function giggle() { const n = []; for (const s of [0, 1.5]) for (let i = 0; i < 6; i++) n.push([s + i * 0.17, 0.12, 620 - i * 25 + (i % 2) * 60, 520 - i * 20]); return echo(voiceTone(3.2, n, WAH, 9, 0.15), 0.09, 0.2); }
+function wind(sec = 20) { const n = onePole(buf(sec).map(() => rnd()), 0.03), m = onePole(n, 0.03); return n.map((v, i) => (v - m[i] * 0.5) * 2.2 * (0.55 + 0.3 * Math.sin(i / SR * 0.9) + 0.15 * Math.sin(i / SR * 2.3))); }
+function sea(sec = 20) { const n = onePole(buf(sec).map(() => rnd()), 0.12); return n.map((v, i) => v * 1.1 * (0.35 + 0.65 * Math.max(0, Math.sin(i / SR * 1.1)) ** 2)); }
+function ding() { const out = buf(2); PLUCK(out, 0, 1318, 0.4, 0.4); PLUCK(out, Math.floor(0.35 * SR), 1046, 0.4, 0.5); return out; }
+function hits(n, gap, fs, dec, noise) { const out = buf(n * gap + 1); for (let k = 0; k < n; k++) for (let j = 0; j < SR * dec * 6; j++) { const i = Math.floor(k * gap * SR) + j; if (i < out.length) out[i] += fs.reduce((a, f, q) => a + Math.sin((2 * Math.PI * f * j) / SR) / (q + 1), 0) * 0.45 * Math.exp(-j / (SR * dec)) + rnd() * noise * Math.exp(-j / (SR * 0.003)); } return out; }
+function beep(sec = 12) { const out = buf(sec); for (let k = 0; k < sec; k++) for (let j = 0; j < SR * 0.12; j++) out[Math.floor(k * SR) + j] += Math.sin((2 * Math.PI * 1480 * j) / SR) * 0.18 * Math.min(1, j / 200); return out; }
+function breath(sec = 12) { const n = buf(sec).map(() => rnd()), lo = onePole(n, 0.3), l2 = onePole(n, 0.05); return n.map((_, i) => { const c = (i / SR) % 2.4; return (lo[i] - l2[i]) * 0.55 * (c < 1 ? Math.sin(Math.PI * c) : c < 1.2 ? 0 : 0.8 * Math.sin((Math.PI * (c - 1.2)) / 1.2)); }); }
+function hum(sec = 20) { return buf(sec).map((_, i) => { const t = i / SR; return (Math.sin(2 * Math.PI * 100 * t) * 0.5 + Math.sin(2 * Math.PI * 200.6 * t) * 0.25 + Math.sin(2 * Math.PI * 47 * t) * 0.5) * 0.14 + rnd() * 0.008; }); }
+function squelch() { const out = buf(0.35); for (let j = 0; j < out.length; j++) out[j] = rnd() * 0.3 * (j < SR * 0.2 ? 1 : 0.3) * Math.exp(-j / (SR * 0.15)); return onePole(out, 0.5); }
+const all = { rain: rain(), knock: knock(), knock_hard: knock(4, 0.38, 1.3), thunder: thunder(), power_down: powerDown(), drone: drone(), buzz: buzz(), game: game(), sting: sting(), heartbeat: heartbeat(), steps: steps(), crickets: crickets(), birds: birds(), scream: scream(), boom: boom(), crack: crack(), music_box: musicBox(), siren: siren(), baby_cry: babyCry(), giggle: giggle(), wind: wind(), sea: sea(), ding: ding(), knock_glass: hits(3, 0.42, [900, 1730, 2600], 0.035, 0.5), knock_metal: hits(4, 0.5, [180, 437, 811, 1240], 0.12, 0.6), lock: hits(2, 0.13, [1400, 2300], 0.012, 0.9), beep: beep(), breath: breath(), hum: hum(), squelch: squelch() };
 for (const [k, v] of Object.entries(all)) { writeWav(`public/sfx/${k}.wav`, v); console.log(k, (v.length / SR).toFixed(1) + 's'); }

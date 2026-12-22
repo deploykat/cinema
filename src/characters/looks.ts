@@ -1,0 +1,15 @@
+import type { Look } from './Adult';
+import { DEAD_SKIN } from './WrongFace';
+export const ME: Look = { shirt: '#5f8f7a', pants: '#3a3f55', hair: '#231a18', skin: '#eab88e', bob: false };
+export const WIFE: Look = { shirt: '#d98ca0', pants: '#5a4a6c', hair: '#3a2420', skin: '#f6cba4', bob: true };
+export const MANAGER: Look = { shirt: '#7a3f5c', pants: '#2a2735', hair: '#2a1c22', skin: '#f3c29b', bob: true };
+export const POLICE: Look = { shirt: '#3f5f96', pants: '#26304a', hair: '#1c1614', skin: '#e0a97e', bob: false, stache: true, hat: '#2c4272' };
+export const VICTIM: Look = { shirt: '#c9a9b8', pants: '#4a5578', hair: '#4a2c26', skin: '#dcc7b8', bob: true };
+export const LIFTMAN: Look = { shirt: '#8a2f35', pants: '#241d28', hair: '#120e12', skin: '#e2c2a8', bob: false, hat: '#8a2f35' };
+export const SAILOR: Look = { shirt: '#e0803a', pants: '#2e3b52', hair: '#33231c', skin: '#e0a97e', bob: false, stache: true };
+export const PAPA: Look = { shirt: '#b8a888', pants: '#5a4c40', hair: '#8f8b88', skin: '#e3b594', bob: false, stache: true };
+export const VISITOR: Look = { shirt: '#23222c', pants: '#1a1922', hair: '#0d0b10', skin: '#c9b8ac', bob: false };
+export const GHOST: Look = { shirt: '#17151d', pants: '#0f0e14', hair: '#08070a', skin: DEAD_SKIN, bob: true };
+export const COSMO: Look = { shirt: '#e6e9ef', pants: '#dfe3ea', hair: '#231a18', skin: '#eab88e', bob: false, suit: true };
+export const COSMO_EVA: Look = { ...COSMO, helmet: true };
+export const COSMO_DEAD: Look = { ...COSMO, helmet: true, skin: '#8f9aa6', shirt: '#b9bdbf', pants: '#b0b4b8', hair: '#4a4a50' };

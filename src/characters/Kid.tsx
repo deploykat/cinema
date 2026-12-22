@@ -1,6 +1,7 @@
 import React from 'react';
 import { Part, Limb, Arm, V3 } from '../engine/toon';
 import { Face, FaceState } from './Face';
+import { Claw, DEAD_SKIN, jawStretch, lerpColor } from './WrongFace';
 
 export interface KidPose extends FaceState {
   headYaw: number; headPitch: number; headRoll?: number;
@@ -11,12 +12,13 @@ export interface KidPose extends FaceState {
   walk?: number;      // stand: stride phase in radians
   hands?: { l: V3; r: V3 }; // free hands (torso space); omit when sitting to hold the console/phone
 }
-const SKIN = '#f6cba4', PJ = '#6cc26b', PJ_DARK = '#3f8f47', SPIKE = '#f29a3a', HAIR = '#2a1c18';
+const LIVE_SKIN = '#f6cba4', PJ = '#6cc26b', PJ_DARK = '#3f8f47', SPIKE = '#f29a3a', HAIR = '#2a1c18';
 const R = 0.36;
 
 /** ต้น — 10 y/o in dinosaur pyjamas, facing +z. Origin: sit = seat contact under hips, stand = floor. */
 export const Kid: React.FC<{ pose: KidPose; position?: V3; rotation?: V3; scale?: number }> = ({ pose, position, rotation, scale = 1 }) => {
   const sh = pose.shiver ?? 0, glow = pose.consoleGlow ?? 0;
+  const thing = pose.expr === 'creepy', neck = thing ? pose.neck ?? 0.08 : 0, SKIN = thing ? lerpColor(LIVE_SKIN, DEAD_SKIN, pose.wrong ?? 1) : LIVE_SKIN;
   const stand = pose.body === 'stand';
   const st = Math.sin(pose.walk ?? 0) * (pose.walk === undefined ? 0 : 1);
   const hands = pose.hands ?? (stand ? { l: [-0.29, 0.1, 0.05 - st * 0.12] as V3, r: [0.29, 0.1, 0.05 + st * 0.12] as V3 } : undefined);
@@ -69,10 +71,11 @@ export const Kid: React.FC<{ pose: KidPose; position?: V3; rotation?: V3; scale?
             <pointLight color="#8affc0" intensity={glow * 0.8} distance={1.2} decay={1.6} position={[0, 0.05, 0.1]} />
           </group>
         )}
+        {neck > 0 && <Limb a={[0, 0.55, 0.02]} b={[0, 0.64 + neck, 0.02]} r={0.05} color={SKIN} outline={0.08} />}
         {/* head */}
-        <group position={[0, 0.6, 0.02]} rotation={[pose.headPitch, pose.headYaw, pose.headRoll ?? 0]}>
+        <group position={[0, 0.6 + neck, 0.02]} rotation={[pose.headPitch, pose.headYaw, pose.headRoll ?? 0]}>
           <Part shape={{ s: 'cyl', rt: 0.07, rb: 0.08, h: 0.12 }} p={[0, 0.02, 0]} color={SKIN} outline={0.04} />
-          <group position={[0, R + 0.02, 0]}>
+          <group position={[0, R + 0.02, 0]}><group {...(thing ? jawStretch(R, pose.jaw) : {})}>
             <Part shape={{ s: 'sphere', r: R }} sc={[1.04, 0.96, 1]} color={SKIN} outline={0.025} />
             {[-1, 1].map((s) => <Part key={s} shape={{ s: 'sphere', r: 0.06 }} p={[s * R * 0.97, -0.02, 0]} sc={[0.5, 1, 0.8]} color={SKIN} outline={0} />)}
             {/* hair: cap + spikes */}
@@ -81,9 +84,9 @@ export const Kid: React.FC<{ pose: KidPose; position?: V3; rotation?: V3; scale?
               <Part key={i} shape={{ s: 'cone', r: 0.07, h: 0.16 }} p={[x, y, z]} r={[0.5, 0, rz]} color={HAIR} />
             ))}
             <group position={[0, -0.02, 0.02]}>
-              <Face {...pose} R={R} skin={SKIN} />
+              <Face {...pose} R={R} />
             </group>
-          </group>
+          </group></group>
         </group>
       </group>
     </group>

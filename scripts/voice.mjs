@@ -11,7 +11,13 @@ const WHISPER = "asplit[a][b];[a]afftfilt=real='hypot(re,im)*cos((random(0)*2-1)
 const FILTERS = {
   mom: 'anull',
   narrator: 'asetrate=48000*0.92,aresample=48000,atempo=1.08',
+  man: 'asetrate=48000*0.8,aresample=48000,atempo=1.22',
+  man_polite: 'asetrate=48000*0.74,aresample=48000,atempo=1.2,aecho=0.8:0.6:45|90:0.3|0.2',
+  man_door: 'asetrate=48000*0.76,aresample=48000,atempo=1.1,lowpass=f=1500,aecho=0.8:0.6:60|150:0.35|0.2,volume=1.4',
+  mom_radio: 'highpass=f=450,lowpass=f=2800,acrusher=bits=8:mix=0.35,volume=1.5',
   mom_far: 'lowpass=f=1100,aecho=0.8:0.7:90|210|340:0.5|0.35|0.2',
+  // mum's voice with a second, much lower throat under it
+  mom_thing: "asplit[a][b];[a]asetrate=48000*0.94,aresample=48000[x];[b]asetrate=48000*0.58,aresample=48000,atempo=1.6,volume=1.3[y];[x][y]amix=inputs=2:normalize=0,aecho=0.8:0.6:70|160:0.35|0.2",
   mom_whisper: WHISPER,
   kid_whisper: `asetrate=48000*1.28,aresample=48000,atempo=0.85,${WHISPER}`,
   mom_muffled: 'lowpass=f=1400,aecho=0.8:0.6:40:0.25,volume=1.4',

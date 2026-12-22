@@ -15,7 +15,7 @@ npm test && npm run typecheck
 
 - `src/engine` — timeline, voice timing + captions, lip sync, seeded noise, cel shading, episode shell
 - `src/characters` — Kid (sit / stand / lie), Adult (Mom, Dad), Face (5 expressions)
-- `src/sets` — LivingRoom, Stairwell, Bedroom (night / morning)
+- `src/sets` — LivingRoom, Stairwell, Bedroom (night / morning), Room (generic room parts), Snow, Space, Nursery
 - `src/ui` — captions, phone insert, film grain
 - `scripts` — voices, SFX, contact sheet, render
 
@@ -23,7 +23,12 @@ npm test && npm run typecheck
 
 Create `src/episodes/<name>/`. It is picked up automatically; episodes are not part of this repo.
 
-- `lines.json`: `[{ "id": "n1", "voice": "narrator", "text": "..." }]`. Voices: `narrator`, `mom`, `mom_far`, `mom_muffled`, `mom_creepy`, `mom_whisper`, `kid`, `kid_whisper`
+- `lines.json`: `[{ "id": "n1", "voice": "narrator", "text": "..." }]`. Voices: `narrator`, `mom`, `mom_far`, `mom_muffled`, `mom_creepy`, `mom_whisper`, `kid`, `kid_whisper`, `mom_thing`, `mom_radio`, `man`, `man_polite`, `man_door`
 - `index.tsx`: default-exports an `EpisodeDef` (`src/engine/Episode.tsx`) with shots, cues, captions and a `Scene`
 
 Time shots from `lineTimes()` so cuts follow the real audio length. All motion must come from the frame number and `noise1()`, never `Math.random()` or the clock.
+
+## Ghost look (owner's calls)
+
+- Uncanny version of the cartoon face, never real human faces.
+- Keep the pupils: blank white eyes were tried and are less scary.

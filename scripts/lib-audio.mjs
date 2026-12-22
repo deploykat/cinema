@@ -3,7 +3,7 @@ import fs from 'node:fs';
 export const FPS = 30, SR = 48000;
 /** Per-frame loudness 0..1 (RMS normalised to the line's peak) and duration of a wav. */
 export function envelope(wav) {
-  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', wav, '-f', 'f32le', '-ac', '1', '-ar', String(SR), '-']);
+  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', wav, '-f', 'f32le', '-ac', '1', '-ar', String(SR), '-'], { maxBuffer: 1 << 28 });
   const s = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
   const per = SR / FPS, env = [];
   for (let i = 0; i < s.length; i += per) {
@@ -25,7 +25,7 @@ export function writeWav(path, samples) {
 }
 /** Peak-normalise a wav in place so every voice sits at the same level. */
 export function normalize(wav, target = 0.9) {
-  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', wav, '-f', 'f32le', '-ac', '1', '-ar', String(SR), '-']);
+  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', wav, '-f', 'f32le', '-ac', '1', '-ar', String(SR), '-'], { maxBuffer: 1 << 28 });
   const s = new Float32Array(new Uint8Array(raw).buffer);
   let peak = 1e-6; for (const v of s) peak = Math.max(peak, Math.abs(v));
   writeWav(wav, s.map((v) => (v / peak) * target));
