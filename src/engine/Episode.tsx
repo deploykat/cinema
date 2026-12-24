@@ -18,6 +18,7 @@ export interface EpisodeDef {
   Scene: React.FC<{ f: number; shot: string }>;
   inserts?: Record<string, React.ReactNode>;
   vignette?: (f: number) => number;
+  overlay?: React.FC<{ f: number }>; // 2D layer over the picture, under the captions
 }
 export const BLACK = (from: number): Shot => ({ from, id: 'black', insert: 'black', fov: 40, shake: 0, cam: [{ f: 0, v: [0, 1, 0, 0, 1, -1] }] });
 
@@ -48,6 +49,7 @@ export const Episode: React.FC<{ def: EpisodeDef }> = ({ def }) => {
       )}
       {s.insert && def.inserts?.[s.insert] && <Sequence from={s.from} layout="none">{def.inserts[s.insert]}</Sequence>}
       {s.insert !== 'black' && <Film grain={0.1} vignette={def.vignette?.(f) ?? 0.7} />}
+      {def.overlay && <def.overlay f={f} />}
       <Subtitle subs={def.subs} />
       {def.cues.map((c) => (
         <Sequence key={c.id} from={c.at} durationInFrames={c.to ? c.to - c.at : undefined} layout="none">

@@ -5,7 +5,7 @@
   "scripts": {
     "studio": "remotion studio",
     "test": "vitest run",
-    "assets": "node scripts/voice.mjs && node scripts/sfx.mjs",
+    "assets": "node scripts/voice.mjs && node scripts/sfx.mjs && node scripts/foley.mjs",
     "typecheck": "tsc -p .",
     "sheet": "node scripts/sheet.mjs",
     "render": "node scripts/render.mjs"

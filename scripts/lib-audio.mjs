@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 export const FPS = 30, SR = 48000;
 /** Per-frame loudness 0..1 (RMS normalised to the line's peak) and duration of a wav. */
@@ -29,4 +29,14 @@ export function normalize(wav, target = 0.9) {
   const s = new Float32Array(new Uint8Array(raw).buffer);
   let peak = 1e-6; for (const v of s) peak = Math.max(peak, Math.abs(v));
   writeWav(wav, s.map((v) => (v / peak) * target));
+}
+/** Even out a spoken line and bring it to `lufs`, so soft takes are not buried under the ambience. Length is unchanged. */
+export function loudness(wav, lufs) {
+  const comp = 'acompressor=threshold=0.1:ratio=4:attack=5:release=120';
+  // 1 s of padding: the meter needs at least 400 ms, very short lines have less
+  const log = spawnSync('ffmpeg', ['-hide_banner', '-i', wav, '-af', `${comp},apad=pad_dur=1,ebur128`, '-f', 'null', '-']).stderr.toString();
+  const now = +log.match(/I:\s+(-?[\d.]+) LUFS(?![\s\S]*I:\s)/)[1];
+  const tmp = `${wav}.tmp.wav`;
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', wav, '-af', `${comp},volume=${(lufs - now).toFixed(2)}dB,alimiter=limit=0.9:level=false:latency=1`, '-ac', '1', '-ar', String(SR), tmp]);
+  fs.renameSync(tmp, wav);
 }

@@ -5,9 +5,31 @@ import { Limb, Part, V3 } from '../engine/toon';
 
 export const DEAD_SKIN = '#8f9088';
 export const lerpColor = (a: string, b: string, t: number) => `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
-const N = 1024, SPAN_X = 150, TOP = 20, SPAN_Y = 145; // the patch spans these degrees of the head
-const X = (deg: number) => 512 + (deg / SPAN_X) * N, Y = (deg: number) => ((deg - TOP) / SPAN_Y) * N;
+export const N = 1024;
+const SPAN_X = 150, TOP = 20, SPAN_Y = 145; // the patch spans these degrees of the head
+export const X = (deg: number) => 512 + (deg / SPAN_X) * N, Y = (deg: number) => ((deg - TOP) / SPAN_Y) * N;
 const cache = new Map<string, THREE.CanvasTexture>();
+/** Cached 1024 px face painting. Draw with X/Y (degrees across the head; Y 90 = eye level). */
+export function paint(key: string, fn: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+  let t = cache.get(key);
+  if (!t) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    const c = cv.getContext('2d')!;
+    c.lineCap = c.lineJoin = 'round';
+    fn(c);
+    t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    cache.set(key, t);
+  }
+  return t;
+}
+
+const rad = Math.PI / 180;
+/** The piece of head sphere a painting sits on. */
+export const FacePatch: React.FC<{ R: number; children: React.ReactNode }> = ({ R, children }) => (
+  <mesh renderOrder={2}><sphereGeometry args={[R * 1.035, 48, 48, (90 - SPAN_X / 2) * rad, SPAN_X * rad, TOP * rad, SPAN_Y * rad]} />{children}</mesh>
+);
 
 /** wrong 0 = almost the cartoon face it copies (same eyes and cheeks, but lidless, dead centre, too many teeth) .. 1 = sunken sockets,
     unequal bloodshot eyes with pinprick pupils, ear-to-ear mouth. jaw 0 = clenched grin, 1 = gaping. */
@@ -83,7 +105,6 @@ function draw(jaw: number, wrong: number, seed: number): THREE.CanvasTexture {
   cache.set(key, t);
   return t;
 }
-const rad = Math.PI / 180;
 /** glow 0..1: how much of the face shows by itself in the dark. Goes over a head sphere of radius R at the origin. */
 export const WrongFace: React.FC<{ R: number; jaw?: number; wrong?: number; glow?: number; seed?: number }> = ({ R, jaw = 0, wrong = 1, glow = 1, seed = 3 }) => {
   const g = 0.12 + 0.88 * glow;

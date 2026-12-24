@@ -1,41 +1,56 @@
 // Thai TTS for every line of an episode → public/<ep>/<id>.wav + audio.json envelopes.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { envelope, normalize, SR } from './lib-audio.mjs';
+import { envelope, loudness, normalize, SR } from './lib-audio.mjs';
 
-const eps = process.argv[2] ? [process.argv[2]] : fs.readdirSync('src/episodes').filter((d) => fs.existsSync(`src/episodes/${d}/lines.json`));
+const eps = process.argv[2] ? process.argv.slice(2) : fs.readdirSync('src/episodes').filter((d) => fs.existsSync(`src/episodes/${d}/lines.json`));
 // random-phase FFT turns speech into breath; a little dry voice keeps the words readable
 const WHISPER = "asplit[a][b];[a]afftfilt=real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)':win_size=128:overlap=0.8,highpass=f=300,volume=1.6[w];[b]volume=0.3[d];[w][d]amix=inputs=2:normalize=0";
-const FILTERS = {
-  mom: 'anull',
-  narrator: 'asetrate=48000*0.92,aresample=48000,atempo=1.08',
-  man: 'asetrate=48000*0.8,aresample=48000,atempo=1.22',
-  man_polite: 'asetrate=48000*0.74,aresample=48000,atempo=1.2,aecho=0.8:0.6:45|90:0.3|0.2',
-  man_door: 'asetrate=48000*0.76,aresample=48000,atempo=1.1,lowpass=f=1500,aecho=0.8:0.6:60|150:0.35|0.2,volume=1.4',
-  mom_radio: 'highpass=f=450,lowpass=f=2800,acrusher=bits=8:mix=0.35,volume=1.5',
-  mom_far: 'lowpass=f=1100,aecho=0.8:0.7:90|210|340:0.5|0.35|0.2',
+// voice → who speaks it (scripts/tts.py CAST) and what is done to the recording. No pitch shifts for normal people: each has their own voice.
+// SLOW: the model talks at chat speed, a ghost story needs more air.
+const SLOW = 'atempo=0.86';
+const VOICES = {
+  narrator: ['pim', SLOW],
+  man: ['man', SLOW],
+  man_polite: ['owner', 'atempo=0.86,aecho=0.8:0.6:45|90:0.3|0.2'],
+  man_door: ['owner', 'atempo=0.86,lowpass=f=1500,aecho=0.8:0.6:60|150:0.35|0.2,volume=1.4'],
+  man_radio: ['owner', 'atempo=0.86,highpass=f=350,lowpass=f=3000,acrusher=bits=9:mix=0.25'],
+  man_low: ['owner', 'asetrate=48000*0.74,aresample=48000,aecho=0.8:0.6:60|130:0.35|0.2,bass=g=4:f=120'],
+  man_whisper: ['man', WHISPER],
+  man_phone: ['man', 'atempo=0.92,highpass=f=350,lowpass=f=3000,acrusher=bits=9:mix=0.25'],
+  man_door2: ['man', 'lowpass=f=1500,aecho=0.8:0.6:60|150:0.35|0.2,volume=1.4'],
+  granny: ['granny', 'atempo=0.95,aecho=0.8:0.5:50:0.2'],
+  woman: ['mom', SLOW],
+  mom: ['pim', 'atempo=0.92'],
+  mom_radio: ['mom', 'highpass=f=450,lowpass=f=2800,acrusher=bits=8:mix=0.35'],
+  mom_far: ['mom', 'lowpass=f=1100,aecho=0.8:0.7:90|210|340:0.5|0.35|0.2'],
   // mum's voice with a second, much lower throat under it
-  mom_thing: "asplit[a][b];[a]asetrate=48000*0.94,aresample=48000[x];[b]asetrate=48000*0.58,aresample=48000,atempo=1.6,volume=1.3[y];[x][y]amix=inputs=2:normalize=0,aecho=0.8:0.6:70|160:0.35|0.2",
-  mom_whisper: WHISPER,
-  kid_whisper: `asetrate=48000*1.28,aresample=48000,atempo=0.85,${WHISPER}`,
-  mom_muffled: 'lowpass=f=1400,aecho=0.8:0.6:40:0.25,volume=1.4',
-  mom_creepy: 'asetrate=48000*0.86,aresample=48000,atempo=0.92,aecho=0.8:0.5:60|120:0.3|0.2,volume=1.3',
-  kid: 'asetrate=48000*1.28,aresample=48000,atempo=0.85',
+  mom_thing: ['mom', "asplit[a][b];[a]asetrate=48000*0.94,aresample=48000[x];[b]asetrate=48000*0.58,aresample=48000,atempo=1.6,volume=1.3[y];[x][y]amix=inputs=2:normalize=0,aecho=0.8:0.6:70|160:0.35|0.2"],
+  mom_whisper: ['mom', WHISPER],
+  mom_muffled: ['mom', 'lowpass=f=1400,aecho=0.8:0.6:40:0.25,volume=1.4'],
+  mom_creepy: ['mom', 'asetrate=48000*0.86,aresample=48000,atempo=0.95,aecho=0.8:0.5:60|120:0.3|0.2,volume=1.3'],
+  kid: ['kid', 'anull'],
+  kid_whisper: ['kid', WHISPER],
 };
+const linesOf = (ep) => JSON.parse(fs.readFileSync(`src/episodes/${ep}/lines.json`, 'utf8'));
+// Dry recordings are cached in .tts/raw by voice + text + seed; a bad take is re-rolled with "seed" in lines.json.
+const raw = (l) => path.resolve('.tts/raw', createHash('sha1').update(JSON.stringify([VOICES[l.voice][0], l.text, l.seed ?? 7])).digest('hex').slice(0, 16) + '.wav');
+fs.mkdirSync('.tts/raw', { recursive: true });
+const jobs = [...new Map(eps.flatMap(linesOf).filter((l) => !fs.existsSync(raw(l))).map((l) => [raw(l), { cast: VOICES[l.voice][0], text: l.text, seed: l.seed ?? 7, out: raw(l) }])).values()];
+if (jobs.length) execFileSync('.tts/voxenv/bin/python', ['-I', 'scripts/tts.py', process.cwd()], { input: JSON.stringify(jobs), stdio: ['pipe', 'inherit', 'ignore'], env: { ...process.env, HF_HUB_OFFLINE: '1' } });
 for (const ep of eps) {
-const lines = JSON.parse(fs.readFileSync(`src/episodes/${ep}/lines.json`, 'utf8'));
+const lines = linesOf(ep);
 const out = `public/${ep}`;
 fs.mkdirSync(out, { recursive: true });
 const meta = fs.existsSync(`${out}/audio.json`) ? JSON.parse(fs.readFileSync(`${out}/audio.json`, 'utf8')) : {};
 for (const l of lines) {
-  const aiff = path.join(os.tmpdir(), `cin-${ep}-${l.id}.aiff`);
-  execFileSync('say', ['-v', 'Kanya', '-r', l.voice.startsWith('kid') ? '165' : '150', '-o', aiff, l.text]);
   const wav = `${out}/${l.id}.wav`;
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', aiff, '-af', `aresample=${SR},${FILTERS[l.voice]}`, '-ac', '1', '-ar', String(SR), wav]);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', raw(l), '-af', `aresample=${SR},${VOICES[l.voice][1]}`, '-ac', '1', '-ar', String(SR), wav]);
   normalize(wav);
   meta[l.id] = envelope(wav);
+  loudness(wav, /whisper|far/.test(l.voice) ? -15 : -12);
   console.log(ep, l.id, meta[l.id].durationSec.toFixed(2) + 's');
 }
 fs.writeFileSync(`${out}/audio.json`, JSON.stringify(meta));
