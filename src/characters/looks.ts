@@ -34,3 +34,8 @@ export const FARMBOY: Look = { shirt: '#d8d0b8', pants: '#4a5a78', hair: '#17131
 export const FARMDAD: Look = { shirt: '#3f5a8a', pants: '#3a3430', hair: '#6a625c', skin: '#b87d52', bob: false, stache: true };
 export const RIDER: Look = { shirt: '#2fa858', pants: '#26282f', hair: '#17131a', skin: '#d9a578', bob: false, hat: '#2fa858' };
 export const PALS: Look[] = [{ shirt: '#e8a040', pants: '#3d4058', hair: '#1d1817', skin: '#d9a578', bob: false }, { shirt: '#4fa0b8', pants: '#4a3a4a', hair: '#54342a', skin: '#f3c8a2', bob: true }, { shirt: '#c85a5a', pants: '#2f3a48', hair: '#17131a', skin: '#e8b58c', bob: false }];
+
+const SUIT = { shirt: '#4a4540', pants: '#3b3733', bob: false, straps: true };
+export const DUKE: Look = { ...SUIT, hair: '#1b1516', skin: '#f0c6a0', curls: true };
+export const ELDER: Look = { ...SUIT, hair: '#2a2320', skin: '#c08a60', beard: true, hood: '#8a6f4c' };
+export const TRIBE: Look[] = [{ ...SUIT, hair: '#1b1516', skin: '#b87d52', hood: '#7a6348' }, { ...SUIT, hair: '#1b1516', skin: '#d9a578', hood: '#94754e' }, { ...SUIT, hair: '#1b1516', skin: '#a56f48', hood: '#6d5a48' }];

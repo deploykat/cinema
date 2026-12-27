@@ -15,7 +15,7 @@ export const Subtitle: React.FC<{ subs: Sub[] }> = ({ subs }) => {
   return (
     <div style={{ position: 'absolute', left: 50, right: 150, top: s.y ?? 1290, display: 'flex', justifyContent: 'center' }}>
       <div style={{
-        fontFamily, fontWeight: 700, fontSize: 72, lineHeight: 1.35, textAlign: 'center', textWrap: 'balance', color: s.color ?? '#fff',
+        fontFamily, fontWeight: 700, fontSize: 72, lineHeight: 1.35, textAlign: 'center', textWrap: 'balance', whiteSpace: 'pre-line', color: s.color ?? '#fff',
         WebkitTextStroke: '10px #120c14', paintOrder: 'stroke fill', textShadow: '0 6px 18px rgba(0,0,0,.6)',
         transform: `scale(${0.7 + pop * 0.3})`, opacity: out,
       }}>{s.text}</div>

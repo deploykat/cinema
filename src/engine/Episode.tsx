@@ -19,6 +19,7 @@ export interface EpisodeDef {
   inserts?: Record<string, React.ReactNode>;
   vignette?: (f: number) => number;
   overlay?: React.FC<{ f: number }>; // 2D layer over the picture, under the captions
+  Shell?: React.FC<{ def: EpisodeDef }>; // another frame around the def than <Episode> (explainers)
 }
 export const BLACK = (from: number): Shot => ({ from, id: 'black', insert: 'black', fov: 40, shake: 0, cam: [{ f: 0, v: [0, 1, 0, 0, 1, -1] }] });
 

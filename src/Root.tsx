@@ -7,7 +7,7 @@ import { FPS } from './engine/cues';
 declare const require: { context(dir: string, deep: boolean, re: RegExp): { keys(): string[]; (k: string): { default: EpisodeDef } } };
 const ctx = require.context('./episodes', true, /^\.\/[^/]+\/index\.tsx$/);
 // props must be JSON, and a def holds functions, so each one is closed over by its own component
-const episodes = ctx.keys().map((k) => { const def = ctx(k).default; return { def, C: () => <Episode def={def} /> }; });
+const episodes = ctx.keys().map((k) => { const def = ctx(k).default; return { def, C: () => (def.Shell ? <def.Shell def={def} /> : <Episode def={def} />) }; });
 
 export const Root: React.FC = () => (
   <>

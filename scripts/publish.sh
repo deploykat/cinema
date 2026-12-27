@@ -6,7 +6,7 @@ cd "$(git rev-parse --show-toplevel)"
 export GIT_INDEX_FILE="$(git rev-parse --absolute-git-dir)/publish-index"
 trap 'rm -f "$GIT_INDEX_FILE"' EXIT
 git read-tree HEAD
-git rm -rq --cached --ignore-unmatch src/episodes public docs
+git rm -rq --cached --ignore-unmatch src/episodes public docs gallery
 git update-index --add --cacheinfo "100644,$(git hash-object -w --stdin </dev/null),src/episodes/.gitkeep"
 tree=$(git write-tree)
 parent=$(git rev-parse -q --verify refs/heads/main || true)
